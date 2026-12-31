@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
-import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Collection, Environment } from '../core/model'
 import {
@@ -407,9 +407,11 @@ export class FileSyncService {
     if (!canWrite()) return
     const text = formatPostman(postman, link.format)
     const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`)
-    await writeFile(temporary, text, 'utf8')
     let renamed = false
     try {
+      const permissions = (await stat(path)).mode & 0o777
+      await writeFile(temporary, text, { encoding: 'utf8', mode: permissions })
+      await chmod(temporary, permissions)
       const disk = await readFile(path, 'utf8')
       if (!canWrite()) return
       if (!force && (hash(disk) !== expectedHash || link.hash !== expectedHash)) {

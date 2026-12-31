@@ -78,14 +78,26 @@ export function postmanUrl(url: string, parameters: RequestHeader[]): Record<str
   const protocolMatch = /^([a-z][a-z0-9+.-]*):\/\//i.exec(base)
   const rest = protocolMatch ? base.slice(protocolMatch[0].length) : base
   const [authority, ...path] = splitOutsideBraces(rest, '/')
-  const ipv6 = /^(\[[^\]]+\])(?::(.*))?$/.exec(authority)
-  const [hostPart, port] = ipv6 ? [ipv6[1], ipv6[2]] : splitOutsideBraces(authority, ':')
+  const authorityParts = splitOutsideBraces(authority, '@')
+  const userinfo = authorityParts.length > 1 ? authorityParts.slice(0, -1).join('@') : undefined
+  const hostAuthority = authorityParts[authorityParts.length - 1]
+  const ipv6 = /^(\[[^\]]+\])(?::(.*))?$/.exec(hostAuthority)
+  const [hostPart, port] = ipv6 ? [ipv6[1], ipv6[2]] : splitOutsideBraces(hostAuthority, ':')
+  const credentials = userinfo ? splitOutsideBraces(userinfo, ':') : []
   return {
     raw: url,
     ...(protocolMatch ? { protocol: protocolMatch[1] } : {}),
     host: ipv6 ? [hostPart] : splitOutsideBraces(hostPart, '.'),
     ...(port === undefined ? {} : { port }),
     ...(path.length ? { path } : {}),
+    ...(userinfo
+      ? {
+          auth: {
+            user: decodeUrlComponent(credentials[0] ?? ''),
+            password: decodeUrlComponent(credentials.slice(1).join(':')),
+          },
+        }
+      : {}),
     query: parameters
       .filter((parameter) => parameter.key || parameter.value)
       .map(({ key, value, disabled, description }) => ({
@@ -95,5 +107,13 @@ export function postmanUrl(url: string, parameters: RequestHeader[]): Record<str
         ...(description ? { description } : {}),
       })),
     ...(hash ? { hash: hash.slice(1) } : {}),
+  }
+}
+
+function decodeUrlComponent(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
   }
 }

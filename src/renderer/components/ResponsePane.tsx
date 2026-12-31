@@ -127,14 +127,26 @@ function checkResults(found: LocatedRequest, result: RequestResult): CheckResult
   ]
 }
 
-function Verdict({ result, tests }: { result: RequestResult; tests: CheckResult[] }) {
+function Verdict({
+  result,
+  tests,
+  runError,
+}: {
+  result: RequestResult
+  tests: CheckResult[]
+  runError?: string
+}) {
   const counted = tests.filter((test) => !test.skipped)
   const failures = counted.filter((test) => !test.passed)
   const status = result.status ?? 0
   let kind = 'ok'
   let title = counted.length === 1 ? 'The check passed' : `All ${counted.length} checks passed`
   let detail = ''
-  if (failures.length) {
+  if (runError) {
+    kind = 'bad'
+    title = 'The run did not complete'
+    detail = runError
+  } else if (failures.length) {
     kind = 'bad'
     title = `${failures.length} of ${counted.length} checks failed`
     detail = `${failures[0].name}: ${failures[0].error ?? 'failed'}`
@@ -267,7 +279,15 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   )
 }
 
-function Finished({ found, result }: { found: LocatedRequest; result: RequestResult }) {
+function Finished({
+  found,
+  result,
+  runError,
+}: {
+  found: LocatedRequest
+  result: RequestResult
+  runError?: string
+}) {
   const tab = useStore((state) => state.responseTab)
   const layout = useStore((state) => state.layout)
   const tests = checkResults(found, result)
@@ -289,7 +309,7 @@ function Finished({ found, result }: { found: LocatedRequest; result: RequestRes
   )
   return (
     <>
-      <Verdict result={result} tests={tests} />
+      <Verdict result={result} tests={tests} runError={runError} />
       <div className="response-head">
         <div className="subtabs" role="tablist" aria-label="Response details">
           {subtab('body', 'Body')}
@@ -421,5 +441,5 @@ export function ResponsePane({ found, response }: { found: LocatedRequest; respo
   if (result.error) {
     return <Failure found={found} message={result.error} url={result.url} code={result.errorCode} />
   }
-  return <Finished found={found} result={result} />
+  return <Finished found={found} result={result} runError={response.results.error} />
 }

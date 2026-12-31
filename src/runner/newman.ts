@@ -119,8 +119,10 @@ export function runJobs(jobs: RunJob[], workingDir: string, emit: (event: RunEve
         return
       }
       // Newman reports the failure that stopped a bailed run; the events already carry it.
-      if (event.error && !(job.bail && failed)) {
-        errors.push(`${job.collection.name}: ${event.error}`)
+      if (event.error) {
+        const hadFailure = failed
+        failed = true
+        if (!(job.bail && hadFailure)) errors.push(`${job.collection.name}: ${event.error}`)
       }
       queueMicrotask(next)
     })

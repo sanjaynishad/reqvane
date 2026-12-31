@@ -127,13 +127,25 @@ function rawUrl(url: unknown): string | undefined {
   const host = typeof url.host === 'string' ? url.host : strings(url.host, '.')
   if (!host) return undefined
   const protocol = typeof url.protocol === 'string' ? `${url.protocol}://` : ''
+  const auth = record(url.auth) ? url.auth : undefined
+  const user =
+    typeof auth?.user === 'string'
+      ? `${encodeUrlComponent(auth.user)}${typeof auth.password === 'string' ? `:${encodeUrlComponent(auth.password)}` : ''}@`
+      : ''
   const port = typeof url.port === 'string' ? `:${url.port}` : ''
   const path = typeof url.path === 'string' ? url.path : strings(url.path, '/')
   const hash = typeof url.hash === 'string' && url.hash ? `#${url.hash}` : ''
   return urlWithParameters(
-    `${protocol}${host}${port}${path === undefined ? '' : `/${path.replace(/^\//, '')}`}${hash}`,
+    `${protocol}${user}${host}${port}${path === undefined ? '' : `/${path.replace(/^\//, '')}`}${hash}`,
     urlQuery(url) ?? [],
   )
+}
+
+function encodeUrlComponent(value: string): string {
+  return value
+    .split(/(\{\{[^{}]*\}\})/g)
+    .map((part) => (part.startsWith('{{') && part.endsWith('}}') ? part : encodeURIComponent(part)))
+    .join('')
 }
 
 function strings(value: unknown, separator: string): string | undefined {

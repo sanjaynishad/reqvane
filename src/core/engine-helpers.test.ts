@@ -94,6 +94,15 @@ test('escapes query delimiters without encoding placeholders or existing escapes
   expect(
     postmanUrl('http://[::1]:8080/path', [{ key: 'off', value: '', disabled: true }]),
   ).toMatchObject({ host: ['[::1]'], port: '8080', path: ['path'] })
+  expect(
+    postmanUrl('http://alice:secret@example.com:8080/path', [
+      { key: 'off', value: '', disabled: true },
+    ]),
+  ).toMatchObject({
+    host: ['example', 'com'],
+    port: '8080',
+    auth: { user: 'alice', password: 'secret' },
+  })
 })
 
 test('does not report dynamic or script-provided variables as missing', () => {
@@ -118,6 +127,22 @@ test('ignores variable setters in JavaScript comments', () => {
       ],
     }),
   ).toEqual(['line', 'block'])
+})
+
+test('warns about undefined GraphQL query and variables placeholders', () => {
+  expect(
+    unresolvedVariables(
+      {
+        body: {
+          mode: 'graphql',
+          query: 'query { user(id: "{{userId}}") }',
+          variables: '{"id":"{{other}}"}',
+        },
+      },
+      undefined,
+      {},
+    ),
+  ).toEqual(['userId', 'other'])
 })
 
 test('classifies request errors and reads response cookies', () => {

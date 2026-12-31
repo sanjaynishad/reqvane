@@ -557,8 +557,8 @@ function AiToolsDialog() {
   ])
   const linked = items.filter((item) => statuses[item.id] && statuses[item.id] !== 'missing')
   const [selected, setSelected] = useState(() => new Set(linked.map((item) => item.id)))
-  const [allowWrite, setAllowWrite] = useState(true)
-  const [allowRun, setAllowRun] = useState(true)
+  const [allowWrite, setAllowWrite] = useState(false)
+  const [allowRun, setAllowRun] = useState(false)
   const [shareResponses, setShareResponses] = useState(false)
   const [client, setClient] = useState<McpClient>('vscode')
   const [launch, setLaunch] = useState<{ key: string; launch?: McpLaunch; error?: string }>()
@@ -1194,6 +1194,7 @@ function Palette() {
         role="combobox"
         aria-expanded="true"
         aria-controls="palette-list"
+        aria-activedescendant={matches.length ? `palette-option-${index}` : undefined}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value)
@@ -1213,6 +1214,7 @@ function Palette() {
         {matches.map((command, position) => (
           <li
             key={position}
+            id={`palette-option-${position}`}
             role="option"
             aria-selected={position === index}
             className={position === index ? 'selected' : ''}

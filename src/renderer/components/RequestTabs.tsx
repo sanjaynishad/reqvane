@@ -4,6 +4,7 @@ import { itemScripts, sourceAuthType } from '../../core/postman'
 import { checkName, withSimpleChecks } from '../../core/postman-checks'
 import { syncParameters, queryParameters, urlWithParameters } from '../../core/url'
 import { inheritedAuth, updateNode, type LocatedRequest } from '../lib/tree'
+import { cancel } from '../actions/run'
 import { commit, get, set, toast, useStore, type RequestTab, type Send } from '../store'
 import { CodeEditor } from './CodeEditor'
 import { Icon } from './Icon'
@@ -27,7 +28,11 @@ export function setUrl(found: LocatedRequest, url: string): void {
 function setChecks(id: string, checks: SimpleCheck[]): void {
   updateItem(id, (item) => ({ ...item, checks }))
   const responses = { ...get().responses }
-  delete responses[id]
+  if (responses[id]?.kind === 'loading') {
+    cancel(id)
+  } else {
+    delete responses[id]
+  }
   set({ responses })
 }
 

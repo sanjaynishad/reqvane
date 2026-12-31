@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
@@ -77,6 +77,15 @@ test('writes changed collections in place while preserving their original JSON f
   expect(result.includes('\r\n\t')).toBe(true)
   expect(JSON.parse(result.slice(1)).info.name).toBe('Edited')
   expect(result).not.toBe(source)
+})
+
+test('preserves restrictive file permissions when replacing a linked collection', async () => {
+  if (process.platform === 'win32') return
+  const { path, state, service } = await setup()
+  chmodSync(path, 0o600)
+  await service.saveState(renamed(state, 'Permission test'))
+  await service.flush()
+  expect(statSync(path).mode & 0o777).toBe(0o600)
 })
 
 test('does not overwrite an external edit when local changes are pending', async () => {

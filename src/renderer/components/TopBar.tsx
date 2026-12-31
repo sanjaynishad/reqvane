@@ -75,6 +75,7 @@ export function Brand({ size }: { size: number }) {
 export function TopBar() {
   const data = useStore((state) => state.data)
   const saving = useStore((state) => state.saving)
+  const saveError = useStore((state) => state.saveError)
   const theme = useStore((state) => state.theme)
   // Re-render when the tab (and so the project on screen) changes.
   useStore((state) => state.tabs[state.active]?.id)
@@ -127,6 +128,10 @@ export function TopBar() {
           {saving ? (
             <>
               <span className="spinner small" /> Saving…
+            </>
+          ) : saveError ? (
+            <>
+              <Icon name="error" /> Save failed
             </>
           ) : (
             <>

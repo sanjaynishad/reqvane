@@ -36,7 +36,7 @@ export function unresolvedVariables(
     request.url ?? '',
     ...enabled(request.headers),
     ...(body?.mode === 'raw' ? [body.raw] : []),
-    ...(body?.mode === 'graphql' ? [body.variables] : []),
+    ...(body?.mode === 'graphql' ? [body.query, body.variables] : []),
     ...(body?.mode === 'urlencoded' || body?.mode === 'formdata' ? enabled(body.fields) : []),
     ...(auth ? Object.values(auth) : []),
   ].join('\n')

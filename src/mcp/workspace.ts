@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { Script } from 'node:vm'
 import { detectPostmanFormat, formatPostman, withKeyOrder } from '../core/file-sync'
@@ -262,9 +262,11 @@ async function searchFolder(folder: string, found: string[]): Promise<void> {
 
 async function writeIfUnchanged(path: string, revision: string, content: string): Promise<void> {
   const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`)
-  await writeFile(temporary, content, 'utf8')
   let renamed = false
   try {
+    const permissions = (await stat(path)).mode & 0o777
+    await writeFile(temporary, content, { encoding: 'utf8', mode: permissions })
+    await chmod(temporary, permissions)
     if (revisionOf(await readFile(path, 'utf8')) !== revision) throw staleError(path)
     await rename(temporary, path)
     renamed = true

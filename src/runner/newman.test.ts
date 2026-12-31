@@ -117,6 +117,7 @@ test('runs selected collections sequentially and emits one combined completion',
       info: { name, schema },
       item: [{ name, request: { url: `${baseUrl}/${path}` } }],
     })
+
   const jobs = [collection('First', 'first'), collection('Second', 'second')].map((collection) => ({
     collection,
   }))
@@ -128,6 +129,53 @@ test('runs selected collections sequentially and emits one combined completion',
   expect(events.filter((event) => event.type === 'done')).toEqual([
     { type: 'done', error: undefined },
   ])
+})
+
+test('a terminal error in a bailed job prevents later jobs from sending requests', async () => {
+  const makeJob = (name: string, url: string): RunJob => ({
+    collection: importCollection({
+      info: { name, schema },
+      item: [{ name, request: { url } }],
+    }),
+  })
+  const jobs = [
+    { ...makeJob('Invalid timeout', `${baseUrl}/must-not-send`), timeoutRequestMs: 0, bail: true },
+    makeJob('Next', `${baseUrl}/also-must-not-send`),
+  ]
+
+  const events = await runMany(jobs)
+
+  expect(received).toHaveLength(0)
+  expect(events[events.length - 1]).toMatchObject({
+    type: 'done',
+    error: expect.stringContaining('timeouts'),
+  })
+})
+
+test('preserves URL userinfo when a structured query is required', async () => {
+  const collection = importCollection({
+    info: { name: 'Credentials', schema },
+    item: [
+      {
+        name: 'Authenticated',
+        request: {
+          url: `${baseUrl.replace('127.0.0.1', 'alice:secret@127.0.0.1')}/private`,
+          header: [],
+        },
+      },
+    ],
+  })
+  const item = collection.items[0]
+  if (item.kind !== 'request') throw new Error('Expected request')
+  item.request.params = [{ key: 'unused', value: '', disabled: true }]
+
+  const events = await run({ collection })
+
+  expect(received[0].url).toBe('/private')
+  expect(received[0].headers.authorization).toBe(
+    `Basic ${Buffer.from('alice:secret').toString('base64')}`,
+  )
+  expect(events).toContainEqual(expect.objectContaining({ type: 'request', status: 200 }))
 })
 
 test('runs only requests in the selected folder', async () => {

@@ -92,8 +92,19 @@ export function closeTab(index: number): void {
   followTab(next[get().active])
   const draft = data?.drafts?.find((item) => item.request.id === closed.id)
   if (!draft) return
-  const { url, headers, body } = draft.request.request
-  if (!url && !headers?.length && (!body || body.mode === 'none')) {
+  const { request, scripts, checks, name } = draft.request
+  const { body, auth } = request
+  const hasContent =
+    name !== 'Untitled request' ||
+    (request.method ?? 'GET') !== 'GET' ||
+    Boolean(request.url?.trim()) ||
+    Boolean(request.headers?.length) ||
+    Boolean(request.params?.length) ||
+    (auth !== undefined && auth.type !== 'none') ||
+    (body !== undefined && body.mode !== 'none') ||
+    Boolean(scripts?.pre || scripts?.post) ||
+    Boolean(checks?.length)
+  if (!hasContent) {
     commit((current) => ({
       ...current,
       drafts: current.drafts?.filter((item) => item.request.id !== closed.id),
@@ -466,9 +477,28 @@ export function removeProject(projectId: string, { keep }: { keep: boolean }): v
   const moved = new Set([...project.collections, ...project.environments].map((item) => item.id))
   toast(`Removed project “${project.name}”`, 'ok', {
     label: 'Undo',
-    run: () =>
-      commit((current) => {
-        const projects = current.projects.map((item) =>
+    run: () => {
+      const current = get().data
+      const loose = current?.projects.find((item) => item.id === looseId)
+      const collections = new Map(loose?.collections.map((item) => [item.id, item]))
+      const environments = new Map(loose?.environments.map((item) => [item.id, item]))
+      if (
+        !current ||
+        !loose ||
+        current.projects.some((item) => item.id === project.id) ||
+        project.collections.some((item) => !collections.has(item.id)) ||
+        project.environments.some((item) => !environments.has(item.id))
+      ) {
+        toast('Could not undo the move because the collections or projects changed.', 'bad')
+        return
+      }
+      const restored = {
+        ...project,
+        collections: project.collections.map((item) => collections.get(item.id)!),
+        environments: project.environments.map((item) => environments.get(item.id)!),
+      }
+      commit((data) => {
+        const projects = data.projects.map((item) =>
           item.id === looseId
             ? {
                 ...item,
@@ -477,9 +507,10 @@ export function removeProject(projectId: string, { keep }: { keep: boolean }): v
               }
             : item,
         )
-        projects.splice(index, 0, project)
-        return { ...current, projects }
-      }),
+        projects.splice(index, 0, restored)
+        return { ...data, projects }
+      })
+    },
   })
 }
 

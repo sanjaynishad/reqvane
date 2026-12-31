@@ -136,6 +136,7 @@ export interface Store {
   menu?: MenuState
   toasts: Toast[]
   saving: boolean
+  saveError?: string
   syncStatuses: Record<string, FileSyncStatus>
 }
 
@@ -217,22 +218,23 @@ export function log(line: string): void {
 
 /** Loads saved data, then saves every later change. */
 export function startPersistence(): () => void {
-  let pending = 0
+  let latestSave = 0
   const unsubscribe = useStore.subscribe((state, previous) => {
     if (!state.data || !previous.data || state.data === previous.data) return
-    pending++
-    set({ saving: true })
-    void window.reqvane
-      .saveState(state.data)
-      .catch((error: unknown) => {
-        toast(
-          `Could not save data: ${error instanceof Error ? error.message : String(error)}`,
-          'bad',
-        )
-      })
-      .finally(() => {
-        if (--pending === 0) set({ saving: false })
-      })
+    const save = ++latestSave
+    const data = state.data
+    set({ saving: true, saveError: undefined })
+    void window.reqvane.saveState(data).then(
+      () => {
+        if (save === latestSave) set({ saving: false, saveError: undefined })
+      },
+      (error: unknown) => {
+        if (save !== latestSave) return
+        const message = error instanceof Error ? error.message : String(error)
+        set({ saving: false, saveError: message })
+        toast(`Could not save data: ${message}`, 'bad')
+      },
+    )
   })
   const stored = useStore.subscribe((state, previous) => {
     if (state.theme !== previous.theme) localStorage.setItem('reqvane-theme', state.theme)

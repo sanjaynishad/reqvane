@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
@@ -100,6 +100,16 @@ test('updates one test script and keeps the rest of the file as it was', async (
       ].join('\n'),
     ),
   )
+})
+
+test('preserves restrictive permissions when updating a collection', async () => {
+  if (process.platform === 'win32') return
+  const path = await writeCollection()
+  await chmod(path, 0o600)
+  const before = await readFile(path, 'utf8')
+  const workspace = new Workspace({ collections: [path], environments: [] })
+  await workspace.setTestScript(path, '1.1', revisionOf(before), '// updated')
+  expect((await stat(path)).mode & 0o777).toBe(0o600)
 })
 
 test('refuses one of two concurrent edits based on the same file revision', async () => {
