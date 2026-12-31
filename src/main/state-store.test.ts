@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
@@ -42,6 +50,22 @@ test('debounces saves to the latest state and flushes pending data', async () =>
   await store.flush()
   await updatedSave
   expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(stateWithProject('updated'))
+  expect(await store.load()).toEqual({ state: stateWithProject('updated') })
+})
+
+test('retains the failed snapshot and retries it on the next flush', async () => {
+  const { path, store } = createStore(60_000)
+  expect(await store.load()).toHaveProperty('firstRun', true)
+  mkdirSync(path)
+  const state = stateWithProject('unsaved')
+  const save = expect(store.save(state)).rejects.toThrow()
+  await expect(store.flush()).rejects.toThrow()
+  await save
+  await expect(store.flush()).rejects.toThrow()
+  rmSync(path, { recursive: true })
+  await store.flush()
+  expect(await store.load()).toEqual({ state })
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(state)
 })
 
 test('recovers from invalid persisted data while preserving a backup', async () => {

@@ -6,7 +6,7 @@ const repository = process.env.GITHUB_REPOSITORY
 const repoUrl = process.env.REQVANE_REPO ?? (repository && `https://github.com/${repository}`)
 
 export default defineConfig({
-  site: process.env.SITE_URL,
+  site: process.env.SITE_URL || undefined,
   base: process.env.SITE_BASE || '/',
   trailingSlash: 'always',
   devToolbar: { enabled: false },

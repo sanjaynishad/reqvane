@@ -134,6 +134,51 @@ test('imports and exports editable request headers, auth, and body', () => {
   })
 })
 
+test('imports structured URLs without raw and retains path variables when edited', () => {
+  const url = {
+    protocol: 'http',
+    host: ['localhost'],
+    port: '8080',
+    path: ['users', ':id'],
+    query: [{ key: 'search', value: 'a&b' }],
+    variable: [{ key: 'id', value: '42' }],
+  }
+  const original = { info: collection.info, item: [{ name: 'Users', request: { url } }] }
+  const imported = importCollection(original)
+  const request = imported.items[0]
+  if (request.kind !== 'request') throw new Error('Expected request')
+  expect(request.request.url).toBe('http://localhost:8080/users/:id?search=a%26b')
+  expect(JSON.parse(exportPostman(imported))).toEqual(original)
+  request.request.url = 'http://localhost:8080/team/:id'
+  expect(JSON.parse(exportPostman(imported)).item[0].request.url).toMatchObject({
+    path: ['team', ':id'],
+    variable: url.variable,
+  })
+})
+
+test.each(['formdata', 'urlencoded'] as const)(
+  'does not inherit disabled flags when deleting a header or %s field',
+  (mode) => {
+    const rows = [
+      { key: 'off', value: 'off', disabled: true },
+      { key: 'on', value: 'on' },
+    ]
+    const imported = importCollection({
+      info: collection.info,
+      item: [{ request: { header: rows, body: { mode, [mode]: rows } } }],
+    })
+    const item = imported.items[0]
+    if (item.kind !== 'request' || item.request.body?.mode !== mode) {
+      throw new Error('Expected a request with form fields')
+    }
+    item.request.headers?.shift()
+    item.request.body.fields.shift()
+    const result = JSON.parse(exportPostman(imported)).item[0].request
+    expect(result.header[0]).not.toHaveProperty('disabled')
+    expect(result.body[mode][0]).not.toHaveProperty('disabled')
+  },
+)
+
 test('reports malformed JSON and Postman validation errors clearly', () => {
   expect(() => importCollection('{')).toThrow('Invalid Postman collection JSON:')
   expect(() => importCollection({ info: { name: 7 }, item: [] })).toThrow(

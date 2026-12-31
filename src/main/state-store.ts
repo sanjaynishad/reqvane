@@ -52,7 +52,6 @@ export class StateStore {
   }
 
   private async flushPending(): Promise<void> {
-    let firstError: Error | undefined
     while (this.pendingState) {
       const state = this.pendingState
       const waiters = this.saveWaiters
@@ -61,14 +60,16 @@ export class StateStore {
 
       try {
         await this.writeState(state)
+        this.loadPromise = Promise.resolve({ state })
         waiters.forEach(({ resolve }) => resolve())
       } catch (error) {
         const saveError = error instanceof Error ? error : new Error(String(error))
-        firstError ??= saveError
-        waiters.forEach(({ reject }) => reject(saveError))
+        this.pendingState ??= state
+        for (const { reject } of [...waiters, ...this.saveWaiters]) reject(saveError)
+        this.saveWaiters = []
+        throw saveError
       }
     }
-    if (firstError) throw firstError
   }
 
   private async readState(): Promise<StateLoadResult> {

@@ -42,6 +42,7 @@ async function launch(
     executablePath: executablePath(),
     args: [`--user-data-dir=${userData}`, ...(options.args ?? [])],
     env,
+    timeout: 20_000,
   })
   const page = await app.firstWindow()
   return { app, page, userData, close: () => app.close() }
@@ -723,9 +724,9 @@ test('state saves through IPC and is available after restarting', async () => {
   const first = await launch()
   try {
     const loaded = await first.page.evaluate(() => window.reqvane.loadState())
-    expect(loaded.firstRun).toBe(true)
     expect(loaded.state.projects[0].name).toBe('Project Alpha')
     await first.page.evaluate((nextState) => window.reqvane.saveState(nextState), state)
+    expect(await first.page.evaluate(() => window.reqvane.loadState())).toEqual({ state })
   } finally {
     await first.close()
   }

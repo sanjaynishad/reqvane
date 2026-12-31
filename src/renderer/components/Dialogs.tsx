@@ -724,7 +724,12 @@ function AiToolsDialog() {
             {permission('Send requests', allowRun, setAllowRun)}
             {permission('Share response bodies', shareResponses, setShareResponses, !allowRun)}
           </div>
-          {allowRun && shareResponses ? (
+          <p className="hint">
+            Request definitions (including URLs, headers, bodies and scripts) are shared. Remove
+            literal secrets before sharing. Environment values are not returned directly.
+            {allowRun && ' Check and error messages can contain values.'}
+          </p>
+          {allowRun && shareResponses && (
             <div className="banner warn spaced">
               <Icon name="alert" />
               <span>
@@ -732,11 +737,6 @@ function AiToolsDialog() {
                 with personal or secret data.
               </span>
             </div>
-          ) : (
-            <p className="hint">
-              Environment values, headers and URLs are never shared.
-              {allowRun && ' Run results include statuses, timings and test results only.'}
-            </p>
           )}
           <div className="segmented" role="group" aria-label="AI tool">
             {aiClients.map((option) => (

@@ -29,6 +29,7 @@ function Composer({
     ? previewVariables(url, {
         environment: activeEnvironment(found.project),
         collection: found.collection,
+        redactSecrets: true,
       }).value
     : ''
   const path = found.draft

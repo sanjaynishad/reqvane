@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { withSimpleChecks } from './postman-checks'
-import { postmanUrl, queryParameters } from './url'
+import { postmanUrl, queryParameters, urlWithParameters } from './url'
 import type {
   Collection,
   CollectionItem,
@@ -120,8 +120,26 @@ function importVariable(variable: z.infer<typeof variableSchema>): Variable {
   }
 }
 
-function rawUrl(url: string | { raw?: string } | undefined): string | undefined {
-  return typeof url === 'string' ? url : url?.raw
+function rawUrl(url: unknown): string | undefined {
+  if (typeof url === 'string') return url
+  if (!record(url)) return undefined
+  if (typeof url.raw === 'string') return url.raw
+  const host = typeof url.host === 'string' ? url.host : strings(url.host, '.')
+  if (!host) return undefined
+  const protocol = typeof url.protocol === 'string' ? `${url.protocol}://` : ''
+  const port = typeof url.port === 'string' ? `:${url.port}` : ''
+  const path = typeof url.path === 'string' ? url.path : strings(url.path, '/')
+  const hash = typeof url.hash === 'string' && url.hash ? `#${url.hash}` : ''
+  return urlWithParameters(
+    `${protocol}${host}${port}${path === undefined ? '' : `/${path.replace(/^\//, '')}`}${hash}`,
+    urlQuery(url) ?? [],
+  )
+}
+
+function strings(value: unknown, separator: string): string | undefined {
+  return Array.isArray(value) && value.every((part) => typeof part === 'string')
+    ? value.join(separator)
+    : undefined
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -391,9 +409,13 @@ function exportUrl(
         : original
     }
   }
-  if (url === undefined || !needsQueryList(params)) return url
+  if (url === undefined) return url
   const variable = record(original) ? original.variable : undefined
-  return { ...(variable === undefined ? {} : { variable }), ...postmanUrl(url, params) }
+  if (!needsQueryList(params) && variable === undefined) return url
+  return {
+    ...(variable === undefined ? {} : { variable }),
+    ...postmanUrl(url, params ?? queryParameters(url)),
+  }
 }
 
 function toPostmanItem(
@@ -454,7 +476,7 @@ function toPostmanItem(
         ...(record(existingHeaders[index]) ? existingHeaders[index] : {}),
         key: header.key,
         value: header.value,
-        ...(header.disabled === undefined ? {} : { disabled: header.disabled }),
+        disabled: header.disabled,
         ...(header.description === undefined ? {} : { description: header.description }),
       }))
       .filter((header) => header.key || header.value)
@@ -519,7 +541,7 @@ function toPostmanItem(
             const common = {
               ...old,
               key: field.key,
-              ...(field.disabled === undefined ? {} : { disabled: field.disabled }),
+              disabled: field.disabled,
               ...(field.description === undefined ? {} : { description: field.description }),
             }
             if (!field.file) return { ...common, value: field.value, type: 'text' }

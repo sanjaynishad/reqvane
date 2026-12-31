@@ -90,6 +90,22 @@ test('replaces only Reqvane in an existing Codex configuration', () => {
   expect(withCodexServer('', launch)).toBe(mcpClientConfig(launch, 'codex'))
 })
 
+test('replaces a quoted Reqvane table without removing unrelated tables', () => {
+  const result = withCodexServer(
+    `[mcp_servers.'reqvane']\ncommand = "old"\n\n["mcp_servers.reqvane"]\nvalue = "keep"\n`,
+    mcpLaunch(input),
+  )
+  expect(result).not.toContain('command = "old"')
+  expect(result).toContain('["mcp_servers.reqvane"]\nvalue = "keep"')
+  expect(result).toContain('[mcp_servers.reqvane]')
+})
+
+test('refuses to rewrite apparent table headers inside multiline strings', () => {
+  expect(() =>
+    withCodexServer('notes = """\n[mcp_servers.reqvane]\nnotes\n"""\n', mcpLaunch(input)),
+  ).toThrow(/left unchanged/)
+})
+
 test('adds Reqvane to Copilot configuration and keeps other servers', () => {
   const launch = mcpLaunch(input)
   const existing = JSON.stringify({ mcpServers: { other: { command: 'x' } }, extra: true })

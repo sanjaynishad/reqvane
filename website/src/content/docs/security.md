@@ -36,7 +36,8 @@ share only collections you trust and review the AI tool's edits.
   request's test script only, and are refused if the file changed since the AI tool read it.
 - **What is shared:** request definitions as written in the file, including `{{variable}}`
   placeholders and scripts. Literal values of headers such as `Authorization`, `Cookie`, or
-  `*-Api-Key` are hidden. Environment variable values are never returned.
+  `*-Api-Key` are hidden, but other headers, URLs, bodies and scripts can still contain literal
+  secrets. Remove them before sharing. Environment variable values are not returned directly.
 - **Run results:** statuses, timings, sizes, check results, and errors. Resolved URLs and headers
   are left out because they can contain environment values. Response bodies are included only
   with `--share-responses`. Check and error messages are written by scripts and Newman, so they
@@ -44,7 +45,8 @@ share only collections you trust and review the AI tool's edits.
 - **Runs:** each run uses its own process, with the collection's folder as its working directory,
   so file uploads can read files inside that folder.
 - **Adding to a client:** Reqvane writes only its own `reqvane` entry when you select **Add to
-  Codex** or **Add to Copilot CLI**, and leaves an unreadable Copilot configuration untouched.
+  Codex** or **Add to Copilot CLI**, and leaves invalid configurations untouched. If a Codex
+  configuration uses syntax Reqvane cannot safely edit, use **Copy configuration** instead.
   **Add to VS Code** opens a `vscode:` link, and VS Code asks before installing.
 - Everything the server returns is sent to the AI tool and may be sent to its model provider.
 

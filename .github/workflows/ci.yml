@@ -45,7 +45,7 @@ jobs:
 
       - name: Smoke test
         if: runner.os != 'Linux'
-        run: pnpm test:e2e
+        run: pnpm test:e2e --max-failures=1
       - name: Smoke test under a virtual display
         if: runner.os == 'Linux'
         run: |

@@ -102,6 +102,21 @@ test('updates one test script and keeps the rest of the file as it was', async (
   )
 })
 
+test('refuses one of two concurrent edits based on the same file revision', async () => {
+  const path = await writeCollection()
+  const workspace = new Workspace({ collections: [path], environments: [] })
+  const { revision } = await workspace.collection(path)
+  const results = await Promise.allSettled([
+    workspace.setTestScript(path, '1.1', revision, '// orders edit'),
+    workspace.setTestScript(path, '2', revision, '// health edit'),
+  ])
+  expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+  expect(results).toContainEqual({
+    status: 'rejected',
+    reason: expect.objectContaining({ message: expect.stringContaining('changed since') }),
+  })
+})
+
 test('refuses stale revisions, syntax errors, unknown requests, and unshared files', async () => {
   const path = await writeCollection()
   const revision = revisionOf(await readFile(path, 'utf8'))

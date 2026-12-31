@@ -20,7 +20,7 @@ const instructions = `Reqvane shares Postman v2.1 collection files so you can re
 Workflow: list_collections → get_request → run → read failing checks → update_tests with the revision from get_request → run again.
 Request IDs come from list_collections and follow the item's position, such as "2.1".
 Tests are Postman scripts: use pm.test, pm.expect, and pm.response.
-Environment values and resolved URLs are never shared.`
+Environment values are not returned directly. Run results omit resolved URLs, but check and error messages can contain values.`
 
 const sensitiveHeader = /authorization|cookie|token|secret|password|api[-_]?key|signature/i
 const onlyVariable = /^\s*\{\{[^{}]+\}\}\s*$/

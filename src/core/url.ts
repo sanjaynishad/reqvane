@@ -27,9 +27,18 @@ export function urlWithParameters(url: string, parameters: RequestHeader[]): str
   const { base, hash } = splitUrl(url)
   const query = parameters
     .filter((parameter) => parameter.key && !parameter.disabled)
-    .map(({ key, value }) => (value ? `${key}=${value}` : key))
+    .map(({ key, value }) => {
+      const name = escapeQueryDelimiters(key, true)
+      return value ? `${name}=${escapeQueryDelimiters(value, false)}` : name
+    })
     .join('&')
   return `${base}${query ? `?${query}` : ''}${hash}`
+}
+
+function escapeQueryDelimiters(component: string, key: boolean): string {
+  return component.replace(/\{\{[^{}]*\}\}|[&=#]/g, (part) =>
+    part.length > 1 || (part === '=' && !key) ? part : encodeURIComponent(part),
+  )
 }
 
 /** Updates stored parameters after the URL is edited, keeping disabled rows and descriptions. */
@@ -69,11 +78,12 @@ export function postmanUrl(url: string, parameters: RequestHeader[]): Record<str
   const protocolMatch = /^([a-z][a-z0-9+.-]*):\/\//i.exec(base)
   const rest = protocolMatch ? base.slice(protocolMatch[0].length) : base
   const [authority, ...path] = splitOutsideBraces(rest, '/')
-  const [hostPart, port] = splitOutsideBraces(authority, ':')
+  const ipv6 = /^(\[[^\]]+\])(?::(.*))?$/.exec(authority)
+  const [hostPart, port] = ipv6 ? [ipv6[1], ipv6[2]] : splitOutsideBraces(authority, ':')
   return {
     raw: url,
     ...(protocolMatch ? { protocol: protocolMatch[1] } : {}),
-    host: splitOutsideBraces(hostPart, '.'),
+    host: ipv6 ? [hostPart] : splitOutsideBraces(hostPart, '.'),
     ...(port === undefined ? {} : { port }),
     ...(path.length ? { path } : {}),
     query: parameters

@@ -31,7 +31,9 @@ pm.test('the server echoes the id', () => {
 })
 ```
 
-Variables that scripts set in the environment are saved, so chained requests work.
+Variables set with `pm.environment.set()` are available to later requests in the same run.
+They are not saved back to Reqvane's environment. Script `console.log()` output is not shown in
+the app; the console shows request summaries.
 
 :::caution
 Scripts are not sandboxed for security. See [Security](../../security/).

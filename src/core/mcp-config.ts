@@ -1,3 +1,5 @@
+import { parse as parseToml } from 'smol-toml'
+
 /** How an AI tool starts Reqvane's MCP server. */
 export interface McpLaunch {
   command: string
@@ -113,21 +115,39 @@ export function vscodeInstallUrl(launch: McpLaunch): string {
 
 /**
  * Adds or replaces Reqvane's server in Codex's config.toml, leaving everything else as written.
- * Assumes table headers are never inside multi-line strings.
+ * Declines multiline strings rather than interpreting their contents as table headers.
  */
 export function withCodexServer(existing: string, launch: McpLaunch): string {
-  const own = `mcp_servers.${mcpServerName}`
+  const unsupported = () =>
+    new Error(
+      'The existing Codex MCP configuration could not be updated safely and was left unchanged. Use Copy configuration to add Reqvane manually.',
+    )
+  if (/"""|'''/.test(existing)) throw unsupported()
+  const key = String.raw`(?:[A-Za-z0-9_-]+|"[^"\\]*"|'[^']*')`
+  const table = new RegExp(
+    String.raw`^\s*(?:\[(${key}(?:\s*\.\s*${key})*)\]|\[\[(${key}(?:\s*\.\s*${key})*)\]\])\s*(?:#.*)?$`,
+  )
   let skipping = false
   const kept = existing.split(/\r?\n/).filter((line) => {
-    const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$/.exec(line)
-    if (header) {
-      const name = header[1].replace(/\s*\.\s*/g, '.').replace(/"([^"]*)"/g, '$1')
-      skipping = name === own || name.startsWith(`${own}.`)
+    if (/^\s*\[/.test(line)) {
+      const header = table.exec(line)
+      if (!header) throw unsupported()
+      const names = (header[1] ?? header[2]).match(new RegExp(key, 'g'))
+      skipping =
+        names?.[0]?.replace(/^['"]|['"]$/g, '') === 'mcp_servers' &&
+        names[1]?.replace(/^['"]|['"]$/g, '') === mcpServerName
     }
     return !skipping
   })
   const rest = kept.join('\n').replace(/\s+$/, '')
-  return `${rest ? `${rest}\n\n` : ''}${codexTable(launch)}`
+  const next = `${rest ? `${rest}\n\n` : ''}${codexTable(launch)}`
+  try {
+    parseToml(existing)
+    parseToml(next)
+  } catch (error) {
+    throw new Error(unsupported().message, { cause: error })
+  }
+  return next
 }
 
 /** Adds or replaces Reqvane's server in Copilot's mcp-config.json. */

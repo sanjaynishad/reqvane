@@ -120,6 +120,7 @@ export function checkScript(script: string): { ok: true } | { ok: false; error: 
 /** The Postman files an MCP client may read, run, and edit. Every call reads them from disk. */
 export class Workspace {
   private readonly roots: Record<FileKind, string[]>
+  private readonly writes = new Map<string, Promise<void>>()
 
   constructor(options: WorkspaceOptions) {
     this.roots = {
@@ -171,7 +172,23 @@ export class Workspace {
       withKeyOrder(toPostmanCollection(collection), original),
       detectPostmanFormat(content),
     )
-    await writeIfUnchanged(path, revision, updated)
+    const key =
+      process.platform === 'win32' || process.platform === 'darwin' ? path.toLowerCase() : path
+    const previous = this.writes.get(key)
+    const write = (
+      previous
+        ? previous.then(
+            () => undefined,
+            () => undefined,
+          )
+        : Promise.resolve()
+    ).then(() => writeIfUnchanged(path, revision, updated))
+    this.writes.set(key, write)
+    try {
+      await write
+    } finally {
+      if (this.writes.get(key) === write) this.writes.delete(key)
+    }
     return { path, revision: revisionOf(updated), changed: true }
   }
 

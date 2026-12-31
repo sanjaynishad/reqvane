@@ -5,7 +5,7 @@ import { createDraftRunJob } from './request-job'
 import { unresolvedVariables } from './request-variables'
 import { classifyRunError, responseCookies } from './response'
 import { emptyRunResults, reduceRunEvent } from './results'
-import { postmanUrl, syncParameters } from './url'
+import { postmanUrl, syncParameters, urlWithParameters } from './url'
 import { previewVariables } from './variables'
 
 test('previews environment-over-collection variables and lists unresolved names once', () => {
@@ -28,6 +28,25 @@ test('previews environment-over-collection variables and lists unresolved names 
     value: 'local.test/42/{{missing}}/{{missing}}/{{disabled}}',
     unresolved: ['missing', 'disabled'],
   })
+})
+
+test('redacts secret environment overrides in the URL preview', () => {
+  expect(
+    previewVariables('http://localhost/{{token}}', {
+      redactSecrets: true,
+      collection: { variables: [{ key: 'token', enabled: true, value: 'public' }] },
+      environment: {
+        variables: [
+          {
+            key: 'token',
+            enabled: true,
+            value: 'private',
+            source: { format: 'postman', fields: { type: 'secret' } },
+          },
+        ],
+      },
+    }),
+  ).toEqual({ value: 'http://localhost/(hidden)', unresolved: [] })
 })
 
 test('adds and replaces only the generated simple-check block', () => {
@@ -63,6 +82,18 @@ test('keeps disabled and described query parameters while the URL is edited', ()
     path: ['users', '{{id}}'],
     query: [{ key: 'a', value: '1' }],
   })
+})
+
+test('escapes query delimiters without encoding placeholders or existing escapes', () => {
+  expect(
+    urlWithParameters('http://localhost/path#fragment', [
+      { key: 'a=b', value: 'x&y#z' },
+      { key: 'next', value: '{{id}}%2F' },
+    ]),
+  ).toBe('http://localhost/path?a%3Db=x%26y%23z&next={{id}}%2F#fragment')
+  expect(
+    postmanUrl('http://[::1]:8080/path', [{ key: 'off', value: '', disabled: true }]),
+  ).toMatchObject({ host: ['[::1]'], port: '8080', path: ['path'] })
 })
 
 test('does not report dynamic or script-provided variables as missing', () => {

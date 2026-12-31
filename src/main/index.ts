@@ -30,6 +30,19 @@ import { exportFileName, prepareExport, writeExportFolder } from './postman-expo
 
 let stateStore: StateStore
 let fileSync: FileSyncService
+let quitApproved = false
+
+async function flushWorkspace(): Promise<void> {
+  await fileSync.flush()
+  await stateStore.flush()
+}
+
+function showSaveError(error: unknown): void {
+  dialog.showErrorBox(
+    'Unable to save Reqvane data',
+    `Reqvane could not save your data. The window remains open so you can retry.\n\n${error instanceof Error ? error.message : String(error)}`,
+  )
+}
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -50,19 +63,15 @@ function createWindow(): void {
   })
   let closing = false
   window.on('close', (event) => {
-    if (closing) return
+    if (quitApproved) return
     event.preventDefault()
+    if (closing) return
     closing = true
-    void fileSync
-      .flush()
-      .then(() => stateStore.flush())
+    void flushWorkspace()
       .then(() => window.destroy())
       .catch((error: unknown) => {
         closing = false
-        dialog.showErrorBox(
-          'Unable to save Reqvane data',
-          `Reqvane could not save your data. The window remains open so you can retry.\n\n${error instanceof Error ? error.message : String(error)}`,
-        )
+        showSaveError(error)
       })
   })
   window.once('ready-to-show', () => window.show())
@@ -132,8 +141,7 @@ void app.whenReady().then(async () => {
   await fileSync.load(initialState.state)
   if (initialState.firstRun) {
     const saved = stateStore.save(initialState.state)
-    await stateStore.flush()
-    await saved
+    await Promise.all([saved, stateStore.flush()])
   }
 
   // Clipboard writes are the only permission the UI needs (the response's Copy button).
@@ -307,6 +315,22 @@ void app.whenReady().then(async () => {
     stopRun(runId)
   })
 
+  let quitting = false
+  app.on('before-quit', (event) => {
+    if (quitApproved) return
+    event.preventDefault()
+    if (quitting) return
+    quitting = true
+    void flushWorkspace()
+      .then(() => {
+        quitApproved = true
+        app.quit()
+      })
+      .catch((error: unknown) => {
+        quitting = false
+        showSaveError(error)
+      })
+  })
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

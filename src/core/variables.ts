@@ -5,9 +5,9 @@ export interface VariablePreview {
   unresolved: string[]
 }
 
-function variablesFrom(values: Variable[] = []): Map<string, string> {
+function variablesFrom(values: Variable[] = [], redactSecrets = false): Map<string, string> {
   const variables = new Map<string, string>()
-  for (const { key, enabled, value } of values) {
+  for (const { key, enabled, value, source } of values) {
     if (key === undefined || !enabled) continue
     if (
       value === null ||
@@ -15,7 +15,10 @@ function variablesFrom(values: Variable[] = []): Map<string, string> {
     ) {
       continue
     }
-    variables.set(key, String(value))
+    variables.set(
+      key,
+      redactSecrets && source?.fields.type === 'secret' ? '(hidden)' : String(value),
+    )
   }
   return variables
 }
@@ -26,10 +29,11 @@ export function previewVariables(
   options: {
     environment?: Pick<Environment, 'variables'>
     collection?: Pick<Collection, 'variables'>
+    redactSecrets?: boolean
   },
 ): VariablePreview {
-  const values = variablesFrom(options.collection?.variables)
-  for (const [key, value] of variablesFrom(options.environment?.variables)) {
+  const values = variablesFrom(options.collection?.variables, options.redactSecrets)
+  for (const [key, value] of variablesFrom(options.environment?.variables, options.redactSecrets)) {
     values.set(key, value)
   }
 
