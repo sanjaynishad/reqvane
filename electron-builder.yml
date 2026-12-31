@@ -1,0 +1,24 @@
+appId: io.github.reqvane
+productName: Reqvane
+# The website's download links use these names.
+artifactName: ${productName}-${os}-${arch}.${ext}
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: LICENSE
+    to: LICENSE.Reqvane.txt
+  - from: out/THIRD-PARTY-NOTICES.txt
+    to: THIRD-PARTY-NOTICES.txt
+win:
+  target: nsis
+mac:
+  target: dmg
+  icon: build/icon-mac.png
+linux:
+  target: AppImage
+  executableName: reqvane
+  category: Development
+publish: null

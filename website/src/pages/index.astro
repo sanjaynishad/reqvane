@@ -1,0 +1,370 @@
+---
+import AgentDemo from '../components/AgentDemo.astro'
+import AppWindow from '../components/AppWindow.astro'
+import Icon from '../components/Icon.astro'
+import RunDemo from '../components/RunDemo.astro'
+import WindField from '../components/WindField.astro'
+import { link, platforms, repoUrl, version } from '../config'
+import Marketing from '../layouts/Marketing.astro'
+
+const ticker = [
+  'MCP server',
+  'Postman v2.1',
+  'pm.test',
+  'pm.expect',
+  "require('moment')",
+  'Bearer & Basic auth',
+  'API keys',
+  'form-data',
+  'GraphQL',
+  'Environments',
+  'Secret variables',
+  'Custom CA certificates',
+  'System proxy',
+]
+
+const tour = [
+  {
+    id: 'request',
+    label: 'Send',
+    title: 'The answer first',
+    text: 'Every response opens with a verdict: what passed, the status, the time and the size. Body, headers, cookies and checks are one click away.',
+    alt: 'A request with all 3 checks passed, a 200 OK status and a JSON response body.',
+  },
+  {
+    id: 'run',
+    label: 'Run',
+    title: 'What failed, and why',
+    text: 'Run a collection or a whole project. Failures float to the top with the exact reason, and one click opens the request.',
+    alt: 'Collection runner showing 1 of 9 requests failed, with the failing check explained.',
+  },
+  {
+    id: 'environments',
+    label: 'Environments',
+    title: 'Production looks like production',
+    text: 'Colour your environments. Red tints the whole window and asks before a run. Secret values stay masked.',
+    alt: 'A Production environment with a masked secret variable and a red colour.',
+  },
+  {
+    id: 'import',
+    label: 'Import',
+    title: 'Your files, kept in sync',
+    text: 'Bring in Postman collections and environments. Keep them linked, and edits go straight back to the files in your repo.',
+    alt: 'Import dialog with the option to keep imported files in sync on disk.',
+  },
+  {
+    id: 'palette',
+    label: 'Search',
+    title: 'Keyboard first',
+    text: 'Press Ctrl+K or ⌘K to jump to any request or run any collection.',
+    alt: 'Command palette listing requests that match the word user.',
+  },
+  {
+    id: 'ai-tools',
+    label: 'AI tools',
+    title: 'Connect your assistant',
+    text: 'Pick the files to share and what the assistant may do, then add Reqvane to VS Code, Codex or Copilot CLI with one click.',
+    alt: 'Connect AI tools dialog with shared files, permissions and an Add to VS Code button.',
+  },
+] as const
+---
+
+<Marketing
+  title="Reqvane · Run your Postman collections and see what fails"
+  description="A lightweight, open-source desktop app for running and testing Postman collections. No account, no cloud."
+>
+  <section class="hero">
+    <WindField />
+    <div class="container hero-copy">
+      <a class="eyebrow rise" href="#ai">
+        <span class="pulse"></span>
+        <span><span class="wide-only">Open source · v{version} · </span>New: AI tools over MCP</span>
+        <Icon name="arrow" size={14} />
+      </a>
+      <h1 class="rise">
+        Know which way<br />your <span class="gradient">APIs</span> are blowing.
+      </h1>
+      <p class="lead rise">
+        Reqvane runs your Postman collections on your desktop and tells you what passed, what failed,
+        and why. No account. No cloud. Just answers.
+      </p>
+      <div class="cta rise">
+        <a class="button primary" href={link('/download/')} id="hero-download">
+          <Icon name="download" /> <span>Download Reqvane</span>
+        </a>
+        <a class="button ghost" href="#demo">
+          <Icon name="play" size={18} /> See it run
+        </a>
+      </div>
+      <p class="platforms rise">
+        {platforms.map((platform) => <span>{platform.name}</span>)}
+      </p>
+    </div>
+
+    <div class="container stage">
+      <div class="chip chip-pass" aria-hidden="true">
+        <span class="mark ok"><Icon name="check" size={16} /></span>
+        <div><b>All 3 checks passed</b><small>200 OK · 173 ms</small></div>
+      </div>
+      <div class="chip chip-fail" aria-hidden="true">
+        <span class="mark bad"><Icon name="x" size={16} /></span>
+        <div><b>1 of 9 failed</b><small>expected 201 but got 200</small></div>
+      </div>
+      <div class="tilt">
+        <AppWindow name="run" eager alt={tour[1].alt} />
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-label="Supported features">
+    <ul>
+      {[...ticker, ...ticker].map((item, index) => (
+        <li aria-hidden={index >= ticker.length ? 'true' : undefined}>{item}</li>
+      ))}
+    </ul>
+  </div>
+
+  <section class="section" id="demo">
+    <div class="container split">
+      <div class="reveal">
+        <p class="kicker">Run it. Read it. Fix it.</p>
+        <h2>A test run that speaks plain English.</h2>
+        <p class="lead">
+          No scrolling through console noise. Reqvane puts the failing request and the reason right
+          at the top. Press <b>Fix the check</b> and watch the run turn green.
+        </p>
+        <ul class="ticks">
+          <li><Icon name="check" /> Run one collection, or several projects at once</li>
+          <li><Icon name="check" /> Stop mid-run and keep the results so far</li>
+          <li><Icon name="check" /> Re-run only the failures</li>
+        </ul>
+      </div>
+      <div class="reveal">
+        <RunDemo />
+      </div>
+    </div>
+  </section>
+
+  <section class="section ai-section" id="ai">
+    <div class="container split">
+      <div class="reveal">
+        <AgentDemo />
+      </div>
+      <div class="reveal">
+        <p class="kicker">Built-in MCP server</p>
+        <h2>Let your AI tool fix the failing test.</h2>
+        <p class="lead">
+          Connect an assistant over the Model Context Protocol. It can read your requests, run them
+          and update their tests, and Reqvane shows each change as soon as it is saved.
+        </p>
+        <ul class="ticks">
+          <li><Icon name="check" /> You choose the files, and whether it may edit or send</li>
+          <li><Icon name="check" /> Environment values are never returned</li>
+          <li><Icon name="check" /> Response bodies stay private unless you turn sharing on</li>
+          <li><Icon name="check" /> No separate Node.js install, and the window can be closed</li>
+        </ul>
+        <ul class="clients" aria-label="Works with">
+          <li>VS Code</li>
+          <li>Codex</li>
+          <li>Copilot CLI</li>
+          <li>Other MCP clients</li>
+        </ul>
+        <a href={link('/docs/ai-tools/')}>Set up AI tools →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">Built for the daily loop</p>
+        <h2>Everything you need to check an API.<br />Nothing you don’t.</h2>
+      </header>
+      <div class="bento">
+        <article class="card wide spot reveal">
+          <div class="visual sync-visual" aria-hidden="true">
+            <div class="file">
+              <code>users.postman_collection.json</code>
+              <small>in your Git repo</small>
+            </div>
+            <span class="sync-line"><span><Icon name="sync" size={18} /></span></span>
+            <div class="file">
+              <code>Users API</code>
+              <small><i class="dot ok"></i> synced</small>
+            </div>
+          </div>
+          <h3>Your files stay the source of truth</h3>
+          <p>
+            Linked imports write back to the original JSON. Pull a change and Reqvane reloads it. If
+            both sides changed, you choose; nothing is overwritten silently.
+          </p>
+        </article>
+        <article class="card spot reveal">
+          <div class="visual envs" aria-hidden="true">
+            <span><i class="dot ok"></i> Development</span>
+            <span><i class="dot warn"></i> Staging</span>
+            <span class="prod"><i class="dot bad"></i> Production · confirm run</span>
+          </div>
+          <h3>Guard rails for Production</h3>
+          <p>Colour-coded environments make it hard to hit the wrong server by accident.</p>
+        </article>
+        <article class="card spot reveal">
+          <div class="visual checks" aria-hidden="true">
+            <span>Status code is <b>200</b></span>
+            <span>Responds within <b>500 ms</b></span>
+            <span>JSON value <b>user.id</b> equals <b>42</b></span>
+            <span>Body contains <b>ok</b></span>
+          </div>
+          <h3>Checks without code</h3>
+          <p>Pick a check from a list. It exports as a standard <code>pm.test</code>.</p>
+        </article>
+        <article class="card wide spot reveal">
+          <pre class="visual code" aria-hidden="true"><code><span class="k">pm</span>.test(<span class="s">'the server echoes the id'</span>, () =&gt; &#123;
+  <span class="k">pm</span>.expect(<span class="k">pm</span>.response.json().args.userId)
+    .to.eql(<span class="k">pm</span>.variables.get(<span class="s">'userId'</span>))
+&#125;)</code></pre>
+          <h3>Your scripts still run</h3>
+          <p>
+            Newman, Postman’s open-source runner, powers every request, so your pre-request and test
+            scripts keep working.
+          </p>
+        </article>
+        <article class="card spot reveal">
+          <div class="visual keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></div>
+          <h3>Jump anywhere</h3>
+          <p>Search requests and actions from the keyboard.</p>
+        </article>
+        <article class="card spot reveal">
+          <div class="visual secret" aria-hidden="true">
+            <Icon name="lock" size={18} /><code>apiToken ••••••••••••</code>
+          </div>
+          <h3>Secrets stay masked</h3>
+          <p>Marked secrets are hidden on screen and blanked on export unless you opt in.</p>
+        </article>
+        <article class="card spot reveal">
+          <div class="visual local" aria-hidden="true"><Icon name="shield" size={46} /></div>
+          <h3>Local first</h3>
+          <p>
+            No sign-up, no sync service and no telemetry. What an AI tool sees is up to you, and only
+            once you connect one.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tour-section">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">Take the tour</p>
+        <h2>Designed to be read at a glance.</h2>
+      </header>
+      <div class="tour reveal">
+        <div class="tabs" role="tablist" aria-label="App tour">
+          {
+            tour.map((item, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${item.id}`}
+                aria-controls={`panel-${item.id}`}
+                aria-selected={index === 0 ? 'true' : 'false'}
+                tabindex={index === 0 ? 0 : -1}
+              >
+                {item.label}
+              </button>
+            ))
+          }
+        </div>
+        {
+          tour.map((item, index) => (
+            <div
+              role="tabpanel"
+              id={`panel-${item.id}`}
+              aria-labelledby={`tab-${item.id}`}
+              class:list={['panel', { active: index === 0 }]}
+            >
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+              <AppWindow name={item.id} alt={item.alt} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">Switch in minutes</p>
+        <h2>Three steps to your first run.</h2>
+      </header>
+      <ol class="steps">
+        <li class="reveal">
+          <h3>Import</h3>
+          <p>Drop your Postman collection and environment files onto the window.</p>
+        </li>
+        <li class="reveal">
+          <h3>Pick an environment</h3>
+          <p>Choose Development, Staging or Production. Variables resolve as you go.</p>
+        </li>
+        <li class="reveal">
+          <h3>Run</h3>
+          <p>Press run beside a collection and read the verdict.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="final reveal">
+        <img src={link('/favicon.svg')} width="72" height="72" alt="" />
+        <h2>Point it at your collections.</h2>
+        <p>Free, open source and ready for Windows, macOS and Linux.</p>
+        <div class="cta">
+          <a class="button light" href={link('/download/')}>
+            <Icon name="download" /> Download
+          </a>
+          <a class="button outline" href={repoUrl ?? link('/docs/')}>
+            {repoUrl ? 'View on GitHub' : 'Read the docs'} <Icon name="arrow" size={18} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Marketing>
+
+<script>
+  const agent = navigator.userAgent
+  const os = /Windows/.test(agent)
+    ? 'Windows'
+    : /Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent)
+      ? 'macOS'
+      : /Linux/.test(agent) && !/Android/.test(agent)
+        ? 'Linux'
+        : undefined
+  const label = document.querySelector('#hero-download span')
+  if (os && label) label.textContent = `Download for ${os}`
+
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+  function select(tab: HTMLButtonElement) {
+    for (const other of tabs) {
+      const active = other === tab
+      other.setAttribute('aria-selected', String(active))
+      other.tabIndex = active ? 0 : -1
+      document.getElementById(other.getAttribute('aria-controls')!)!.classList.toggle('active', active)
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', (event) => {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+      if (!step) return
+      const next = tabs[(index + step + tabs.length) % tabs.length]
+      select(next)
+      next.focus()
+    })
+  })
+</script>

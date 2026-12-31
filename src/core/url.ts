@@ -1,0 +1,89 @@
+import type { RequestHeader } from './model'
+
+function splitUrl(url: string): { base: string; query: string; hash: string } {
+  const hashIndex = url.indexOf('#')
+  const hash = hashIndex < 0 ? '' : url.slice(hashIndex)
+  const withoutHash = hashIndex < 0 ? url : url.slice(0, hashIndex)
+  const queryIndex = withoutHash.indexOf('?')
+  return queryIndex < 0
+    ? { base: withoutHash, query: '', hash }
+    : { base: withoutHash.slice(0, queryIndex), query: withoutHash.slice(queryIndex + 1), hash }
+}
+
+export function queryParameters(url: string): RequestHeader[] {
+  return splitUrl(url)
+    .query.split('&')
+    .filter(Boolean)
+    .map((pair) => {
+      const equals = pair.indexOf('=')
+      return {
+        key: equals < 0 ? pair : pair.slice(0, equals),
+        value: equals < 0 ? '' : pair.slice(equals + 1),
+      }
+    })
+}
+
+export function urlWithParameters(url: string, parameters: RequestHeader[]): string {
+  const { base, hash } = splitUrl(url)
+  const query = parameters
+    .filter((parameter) => parameter.key && !parameter.disabled)
+    .map(({ key, value }) => (value ? `${key}=${value}` : key))
+    .join('&')
+  return `${base}${query ? `?${query}` : ''}${hash}`
+}
+
+/** Updates stored parameters after the URL is edited, keeping disabled rows and descriptions. */
+export function syncParameters(
+  url: string,
+  previous: RequestHeader[] | undefined,
+): RequestHeader[] | undefined {
+  if (!previous) return undefined
+  const unused = previous.filter((parameter) => !parameter.disabled)
+  const enabled = queryParameters(url).map((parameter) => {
+    const index = unused.findIndex((item) => item.key === parameter.key)
+    const description = index < 0 ? undefined : unused.splice(index, 1)[0].description
+    return description ? { ...parameter, description } : parameter
+  })
+  return [...enabled, ...previous.filter((parameter) => parameter.disabled)]
+}
+
+/** Splits on separators that are outside `{{variables}}`. */
+function splitOutsideBraces(text: string, separator: string): string[] {
+  const parts = ['']
+  let depth = 0
+  for (const character of text) {
+    if (character === '{') depth++
+    else if (character === '}') depth = Math.max(0, depth - 1)
+    if (character === separator && depth === 0) parts.push('')
+    else parts[parts.length - 1] += character
+  }
+  return parts
+}
+
+/**
+ * Builds a Postman URL object. Newman reads the parts rather than `raw`, so all of them are needed
+ * when the query must be kept as a list.
+ */
+export function postmanUrl(url: string, parameters: RequestHeader[]): Record<string, unknown> {
+  const { base, hash } = splitUrl(url)
+  const protocolMatch = /^([a-z][a-z0-9+.-]*):\/\//i.exec(base)
+  const rest = protocolMatch ? base.slice(protocolMatch[0].length) : base
+  const [authority, ...path] = splitOutsideBraces(rest, '/')
+  const [hostPart, port] = splitOutsideBraces(authority, ':')
+  return {
+    raw: url,
+    ...(protocolMatch ? { protocol: protocolMatch[1] } : {}),
+    host: splitOutsideBraces(hostPart, '.'),
+    ...(port === undefined ? {} : { port }),
+    ...(path.length ? { path } : {}),
+    query: parameters
+      .filter((parameter) => parameter.key || parameter.value)
+      .map(({ key, value, disabled, description }) => ({
+        key,
+        value,
+        ...(disabled ? { disabled } : {}),
+        ...(description ? { description } : {}),
+      })),
+    ...(hash ? { hash: hash.slice(1) } : {}),
+  }
+}

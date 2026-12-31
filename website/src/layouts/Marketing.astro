@@ -1,0 +1,187 @@
+---
+import '../styles/fonts.css'
+import '../styles/site.css'
+import wordmarkDark from '../../../assets/brand/wordmark-dark.svg?url'
+import wordmark from '../../../assets/brand/wordmark.svg?url'
+import { getImage } from 'astro:assets'
+import social from '../assets/screenshots/run-light.png'
+import Icon from '../components/Icon.astro'
+import { link, repoUrl } from '../config'
+
+interface Props {
+  title: string
+  description: string
+}
+
+const { title, description } = Astro.props
+const card = await getImage({ src: social, width: 1200, format: 'png' })
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : undefined)
+const nav = [
+  { href: link('/features/'), label: 'Features' },
+  { href: link('/docs/'), label: 'Docs' },
+  { href: link('/download/'), label: 'Download' },
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {absolute(card.src) && <meta property="og:image" content={absolute(card.src)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={link('/favicon.svg')} />
+    <script is:inline>
+      // Shares Starlight's theme key, so the choice carries over to the docs.
+      const saved = localStorage.getItem('starlight-theme')
+      document.documentElement.dataset.theme =
+        saved === 'light' || saved === 'dark'
+          ? saved
+          : matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark'
+      document.documentElement.classList.add('js')
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="container bar">
+        <a class="brand" href={link('/')} aria-label="Reqvane home">
+          <img src={link('/favicon.svg')} width="30" height="30" alt="" />
+          <img class="only-light" src={wordmark} width="97" height="24" alt="" />
+          <img class="only-dark" src={wordmarkDark} width="97" height="24" alt="" />
+        </a>
+        <nav class="links" aria-label="Main" id="main-nav">
+          {
+            nav.map((item) => (
+              <a href={item.href} aria-current={Astro.url.pathname === item.href ? 'page' : undefined}>
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="actions">
+          {
+            repoUrl && (
+              <a class="icon-button" href={repoUrl} aria-label="GitHub">
+                <Icon name="github" />
+              </a>
+            )
+          }
+          <button class="icon-button" type="button" id="theme-toggle" aria-label="Toggle theme">
+            <span class="only-dark"><Icon name="sun" /></span>
+            <span class="only-light"><Icon name="moon" /></span>
+          </button>
+          <button
+            class="icon-button menu-button"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="main-nav"
+          >
+            <Icon name="menu" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="content">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="foot-grid">
+          <div>
+            <a class="brand" href={link('/')}>
+              <img src={link('/favicon.svg')} width="28" height="28" alt="" />
+              <span>Reqvane</span>
+            </a>
+            <p>A lightweight desktop app for running and testing Postman collections.</p>
+          </div>
+          <div>
+            <h2>Product</h2>
+            <a href={link('/features/')}>Features</a>
+            <a href={link('/download/')}>Download</a>
+          </div>
+          <div>
+            <h2>Learn</h2>
+            <a href={link('/docs/')}>Getting started</a>
+            <a href={link('/docs/running/')}>Running collections</a>
+            <a href={link('/docs/ai-tools/')}>AI tools (MCP)</a>
+            <a href={link('/docs/troubleshooting/')}>Troubleshooting</a>
+          </div>
+          <div>
+            <h2>Project</h2>
+            <a href={link('/security/')}>Security</a>
+            <a href={link('/contributing/')}>Contributing</a>
+            {repoUrl && <a href={repoUrl}>GitHub</a>}
+          </div>
+        </div>
+        <p class="legal">
+          MIT licensed. Run only collections you trust. Reqvane is not affiliated with or endorsed by
+          Postman; Postman is a trademark of Postman, Inc.
+        </p>
+      </div>
+    </footer>
+
+    <dialog class="lightbox" aria-label="Screenshot"></dialog>
+
+    <script>
+      const root = document.documentElement
+
+      const lightbox = document.querySelector<HTMLDialogElement>('.lightbox')!
+      document.querySelectorAll('.zoom').forEach((button) =>
+        button.addEventListener('click', () => {
+          const shot = button.querySelector<HTMLImageElement>(`.only-${root.dataset.theme}`)!
+          const large = shot.cloneNode() as HTMLImageElement
+          large.sizes = '100vw'
+          large.loading = 'eager'
+          lightbox.replaceChildren(large)
+          lightbox.showModal()
+        }),
+      )
+      lightbox.addEventListener('click', () => lightbox.close())
+
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        localStorage.setItem('starlight-theme', root.dataset.theme)
+      })
+
+      const menu = document.querySelector<HTMLButtonElement>('.menu-button')
+      menu?.addEventListener('click', () => {
+        const open = menu.getAttribute('aria-expanded') !== 'true'
+        menu.setAttribute('aria-expanded', String(open))
+        document.querySelector('.site-header')?.classList.toggle('open', open)
+      })
+
+      const reveal = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            entry.target.classList.add('in')
+            reveal.unobserve(entry.target)
+          }
+        },
+        { rootMargin: '0px 0px -10% 0px' },
+      )
+      document.querySelectorAll('.reveal').forEach((element) => reveal.observe(element))
+
+      // Cards light up under the pointer.
+      document.querySelectorAll<HTMLElement>('.spot').forEach((card) => {
+        card.addEventListener('pointermove', (event) => {
+          const box = card.getBoundingClientRect()
+          card.style.setProperty('--x', `${event.clientX - box.left}px`)
+          card.style.setProperty('--y', `${event.clientY - box.top}px`)
+        })
+      })
+    </script>
+  </body>
+</html>

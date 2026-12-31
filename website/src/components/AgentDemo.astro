@@ -1,0 +1,77 @@
+---
+// A scripted example of an AI tool using Reqvane's MCP tools. It runs nothing.
+import Icon from './Icon.astro'
+---
+
+<div class="agent" data-state="done">
+  <div class="agent-head">
+    <span class="pulse"></span> Your AI tool · connected to <b>reqvane</b>
+    <button type="button" class="agent-replay">Replay</button>
+  </div>
+  <ol>
+    <li class="turn you">
+      Run <b>Create an order</b>, explain the failing check, and show me the fix before editing.
+    </li>
+    <li class="turn call"><code>run</code> <span class="bad-text">1 of 1 checks failed</span></li>
+    <li class="turn call"><code>get_request</code> <span>read the test script</span></li>
+    <li class="turn reply">
+      The test expects <b>201</b>, but this endpoint returns <b>200</b>. Proposed change:
+      <pre><code><span class="del">- pm.response.to.have.status(201)</span><span class="add">+ pm.response.to.have.status(200)</span></code></pre>
+      <button type="button" class="button small approve">
+        <Icon name="check" size={16} /> <span>Approve edit</span>
+      </button>
+    </li>
+    <li class="turn call after"><code>update_tests</code> <span>saved to your file</span></li>
+    <li class="turn call after">
+      <code>run</code> <span class="ok-text">1 of 1 checks passed</span>
+    </li>
+    <li class="turn reply after">Done. Review the change with <code>git diff</code>.</li>
+  </ol>
+  <p class="demo-note">Illustrative conversation. Nothing is run or sent.</p>
+</div>
+
+<script>
+  const agent = document.querySelector<HTMLElement>('.agent')!
+  const turns = [...agent.querySelectorAll<HTMLElement>('.turn')]
+  const before = turns.filter((turn) => !turn.classList.contains('after'))
+  const after = turns.filter((turn) => turn.classList.contains('after'))
+  const approve = agent.querySelector<HTMLButtonElement>('.approve')!
+  const approveLabel = approve.querySelector('span')!
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let timers: number[] = []
+
+  function play(list: HTMLElement[], done?: () => void) {
+    const step = still.matches ? 0 : 700
+    list.forEach((turn, index) => {
+      timers.push(window.setTimeout(() => turn.classList.add('shown'), index * step))
+    })
+    if (done) timers.push(window.setTimeout(done, list.length * step))
+  }
+
+  function start() {
+    timers.forEach(clearTimeout)
+    agent.dataset.state = 'asking'
+    approve.disabled = false
+    approveLabel.textContent = 'Approve edit'
+    turns.forEach((turn) => turn.classList.remove('shown'))
+    play(before)
+  }
+
+  approve.addEventListener('click', () => {
+    approve.disabled = true
+    approveLabel.textContent = 'Approved'
+    play(after, () => (agent.dataset.state = 'done'))
+  })
+  agent.querySelector('.agent-replay')!.addEventListener('click', start)
+
+  // Hidden until scrolled into view, then played once.
+  agent.dataset.state = 'asking'
+  new IntersectionObserver(
+    ([entry], observer) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      start()
+    },
+    { threshold: 0.3 },
+  ).observe(agent)
+</script>

@@ -1,0 +1,11 @@
+.tmp/
+node_modules/
+out/
+release/
+website/dist/
+website/.astro/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+.DS_Store

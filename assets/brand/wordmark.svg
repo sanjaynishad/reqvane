@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="116" viewBox="0 20 470 116" role="img" aria-label="reqvane">
+  <!-- Hand-drawn geometric lettering, so it looks the same on every system. The v is a check. -->
+  <g fill="none" stroke="#18181b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 100V47M7 68Q12 46 36 47" />
+    <path d="M54 73h54a27 27 0 1 0-8 19" />
+    <circle cx="153" cy="73" r="27" />
+    <path d="M180 46v80" />
+    <path d="M272 73a27 27 0 1 0 54 0 27 27 0 1 0-54 0M326 46v54" />
+    <path d="M344 100V46M344 70a23 23 0 0 1 46 0v30" />
+    <path d="M408 73h54a27 27 0 1 0-8 19" />
+  </g>
+  <path d="M199 66 222 98 258 34" fill="none" stroke="#16a34a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

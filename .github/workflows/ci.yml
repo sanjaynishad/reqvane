@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: Build unpacked app for pull requests or installer for branch builds
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          task=dist
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then task=package; fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            pnpm "$task" --config.mac.identity=- --config.mac.hardenedRuntime=false
+          else
+            pnpm "$task"
+          fi
+
+      - name: Smoke test
+        if: runner.os != 'Linux'
+        run: pnpm test:e2e
+      - name: Smoke test under a virtual display
+        if: runner.os == 'Linux'
+        run: |
+          # Ubuntu blocks the unprivileged namespaces that Chromium's sandbox needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run --auto-servernum pnpm test:e2e
+
+      - name: Upload tested installer
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Reqvane-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+          if-no-files-found: error
+          compression-level: 0

@@ -1,0 +1,18 @@
+packages:
+  - website
+
+allowBuilds:
+  # Only needed for Squirrel installers, which this project does not build.
+  electron-winstaller: false
+
+# Patched releases of Newman's dependencies that stay within the same major version.
+# See website/src/content/docs/security.md for what remains.
+overrides:
+  'flatted@<3.4.2': ^3.4.2
+  'handlebars@<4.7.10': ^4.7.10
+  'jose@>=4.0.0 <4.15.5': ^4.15.5
+  'lodash@>=4.0.0 <4.18.1': ^4.18.1
+  'node-forge@<1.4.4': ^1.4.4
+  'qs@<6.16.1': ^6.16.1
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
+  'underscore@<1.13.8': ^1.13.8

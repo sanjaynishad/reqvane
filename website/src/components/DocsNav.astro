@@ -1,0 +1,27 @@
+---
+import Default from '@astrojs/starlight/components/SocialIcons.astro'
+import { link } from '../config'
+---
+
+<nav class="docs-nav" aria-label="Site">
+  <a href={link('/features/')}>Features</a>
+  <a href={link('/download/')}>Download</a>
+</nav>
+<Default><slot /></Default>
+
+<style>
+  .docs-nav {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+  .docs-nav a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  .docs-nav a:hover {
+    color: var(--sl-color-text);
+  }
+</style>
