@@ -1,0 +1,124 @@
+---
+// A scripted replay of the built-in sample run. It sends no requests.
+import Icon from './Icon.astro'
+
+const requests = [
+  { method: 'GET', name: 'List users', group: 'Users API', time: 99 },
+  { method: 'GET', name: 'Get a user', group: 'Users API', time: 32 },
+  { method: 'POST', name: 'Create a user', group: 'Users API', time: 28 },
+  { method: 'DEL', name: 'Delete a user', group: 'Users API', time: 39 },
+  { method: 'POST', name: 'Create an order', group: 'Orders API', time: 41, fails: true },
+  { method: 'GET', name: 'Track an order', group: 'Orders API', time: 26 },
+]
+---
+
+<div class="demo" data-state="done">
+  <div class="demo-head">
+    <div class="ring" aria-hidden="true"><b class="score">5</b><small>/{requests.length}</small></div>
+    <div>
+      <p class="verdict" role="status">1 of {requests.length} requests failed</p>
+      <p class="sub">Project Alpha · <span class="env-dot"></span> Development</p>
+    </div>
+    <button type="button" class="button small run-again">
+      <Icon name="play" size={16} /> <span>Run again</span>
+    </button>
+  </div>
+
+  <ol class="rows">
+    {
+      requests.map((request) => (
+        <li class={request.fails ? 'row fail' : 'row pass'} data-time={request.time}>
+          <span class="state" aria-hidden="true">
+            <span class="mark ok">
+              <Icon name="check" size={14} />
+            </span>
+            <span class="mark bad">
+              <Icon name="x" size={14} />
+            </span>
+          </span>
+          <span class={`method ${request.method.toLowerCase()}`}>{request.method}</span>
+          <span class="name">
+            {request.name} <small>{request.group}</small>
+          </span>
+          <span class="code">200</span>
+          <span class="time">{request.time} ms</span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="why">
+    <div>
+      <strong>What failed, and why</strong>
+      <p>
+        Create an order · <code>expected response to have status code 201 but got 200</code>
+      </p>
+    </div>
+    <button type="button" class="button small ghost fix">Fix the check</button>
+  </div>
+  <p class="demo-note">Interactive preview with sample data. No requests are sent.</p>
+</div>
+
+<script>
+  const demo = document.querySelector<HTMLElement>('.demo')!
+  const rows = [...demo.querySelectorAll<HTMLElement>('.row')]
+  const verdict = demo.querySelector<HTMLElement>('.verdict')!
+  const score = demo.querySelector<HTMLElement>('.score')!
+  const ring = demo.querySelector<HTMLElement>('.ring')!
+  const again = demo.querySelector<HTMLElement>('.run-again span')!
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let timers: number[] = []
+
+  function update(done: number, passed: number) {
+    score.textContent = String(passed)
+    ring.style.setProperty('--pass', String(passed / rows.length))
+    ring.style.setProperty('--done', String(done / rows.length))
+  }
+
+  function run() {
+    timers.forEach(clearTimeout)
+    demo.dataset.state = 'running'
+    verdict.textContent = 'Running…'
+    rows.forEach((row) => row.classList.remove('shown', 'busy'))
+    update(0, 0)
+    const step = still.matches ? 0 : 380
+    let passed = 0
+    rows.forEach((row, index) => {
+      timers.push(
+        window.setTimeout(() => row.classList.add('busy'), index * step),
+        window.setTimeout(
+          () => {
+            row.classList.replace('busy', 'shown')
+            if (row.classList.contains('pass')) passed++
+            update(index + 1, passed)
+            if (index < rows.length - 1) return
+            const failed = rows.length - passed
+            demo.dataset.state = failed ? 'done' : 'fixed'
+            verdict.textContent = failed
+              ? `${failed} of ${rows.length} requests failed`
+              : `All ${rows.length} requests passed`
+            again.textContent = 'Run again'
+          },
+          index * step + step,
+        ),
+      )
+    })
+  }
+
+  demo.querySelector('.run-again')!.addEventListener('click', run)
+  demo.querySelector('.fix')!.addEventListener('click', () => {
+    rows.forEach((row) => row.classList.replace('fail', 'pass'))
+    run()
+  })
+
+  rows.forEach((row) => row.classList.add('shown'))
+  update(rows.length, rows.length - 1)
+  new IntersectionObserver(
+    ([entry], observer) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      if (!still.matches) run()
+    },
+    { threshold: 0.5 },
+  ).observe(demo)
+</script>

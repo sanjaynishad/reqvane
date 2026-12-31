@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" role="img" aria-label="Reqvane">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5" />
+      <stop offset="1" stop-color="#0891b2" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <g transform="translate(-10 -22)">
+    <!-- Mast and base of the weathervane. -->
+    <path d="M256 250V420M200 424h112" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" />
+    <!-- The vane itself: a request arrow pointing the way. -->
+    <g transform="rotate(-18 256 228)" fill="#fff" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M128 228H380" stroke-width="34" />
+      <path d="M362 160 452 228 362 296Z" stroke-width="18" />
+      <path d="M64 166h70l52 62-52 62H64l48-62Z" stroke-width="12" />
+    </g>
+    <!-- Green pivot: everything is healthy. -->
+    <circle cx="256" cy="228" r="36" fill="#4ade80" stroke="#fff" stroke-width="16" />
+  </g>
+</svg>

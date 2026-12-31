@@ -1,0 +1,111 @@
+---
+import AppWindow from '../components/AppWindow.astro'
+import { link } from '../config'
+import Marketing from '../layouts/Marketing.astro'
+
+const features = [
+  {
+    title: 'Run whole collections',
+    text: 'Pick requests across collections and projects, choose an environment for each project, add a delay or stop at the first failure. The summary tells you what failed and why.',
+    docs: '/docs/running/',
+    shot: 'run',
+    alt: 'Collection runner with a summary of passed and failed checks.',
+  },
+  {
+    title: 'Build and send requests',
+    text: 'All the methods, query parameters, headers, bearer, basic and API key auth, and raw, URL-encoded, form-data and GraphQL bodies. Unknown variables are underlined before you send.',
+    docs: '/docs/requests/',
+    shot: 'request',
+    alt: 'Request editor with a verdict-first response panel.',
+  },
+  {
+    title: 'AI tools over MCP',
+    text: 'A built-in Model Context Protocol server lets VS Code, Codex, Copilot CLI and other clients read, run and update the tests in the files you share. You choose what they may do; environment values are never returned.',
+    docs: '/docs/ai-tools/',
+    shot: 'ai-tools',
+    alt: 'Connect AI tools dialog with shared files and permissions.',
+  },
+  {
+    title: 'Projects and environments',
+    text: 'Each project keeps its own environments, so a request never picks up another project’s values. Colour them, mask secrets, trust a private CA, and get a warning before running against Production.',
+    docs: '/docs/environments/',
+    shot: 'environments',
+    alt: 'Environment editor for a Production environment.',
+  },
+  {
+    title: 'Import without lock-in',
+    text: 'Postman v2.1 collections and environments, with unknown fields preserved. Keep them linked to the files on disk so Git stays your history, or export standard Postman files any time.',
+    docs: '/docs/linked-files/',
+    shot: 'import',
+    alt: 'Import dialog with linked file sync turned on.',
+  },
+  {
+    title: 'Fast from the keyboard',
+    text: 'Search requests and actions, send, save, import and export without reaching for the mouse.',
+    docs: '/docs/shortcuts/',
+    shot: 'palette',
+    alt: 'Command palette showing matching requests and actions.',
+  },
+] as const
+
+const notYet = [
+  'Open a folder as a project',
+  'Data-file (CSV or JSON) iterations',
+  'OAuth 2.0 sign-in flows',
+  'A command-line runner',
+  'Cloud sync or team workspaces',
+  'WebSocket and gRPC requests',
+]
+---
+
+<Marketing
+  title="Features · Reqvane"
+  description="Run collections, build requests, manage environments and keep Postman files in sync."
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="kicker">Features</p>
+      <h1>Small app.<br /><span class="gradient">Clear answers.</span></h1>
+      <p class="lead">What Reqvane does today, shown with its built-in sample data.</p>
+    </div>
+  </section>
+
+  <div class="container">
+    {
+      features.map((feature) => (
+        <section class="feature">
+          <div class="reveal">
+            <h2>{feature.title}</h2>
+            <p>{feature.text}</p>
+            <a href={link(feature.docs)}>Read the guide →</a>
+          </div>
+          <div class="reveal">
+            <AppWindow name={feature.shot} alt={feature.alt} />
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="section">
+      <div class="columns">
+        <div class="panel-card reveal">
+          <h3>Not supported yet</h3>
+          <p>Better to know before you switch.</p>
+          <ul>{notYet.map((item) => <li>{item}</li>)}</ul>
+        </div>
+        <div class="panel-card reveal">
+          <h3>Keyboard shortcuts</h3>
+          <table class="shortcuts">
+            <tbody>
+              <tr><td>Search and commands</td><td><kbd>Ctrl/⌘</kbd> <kbd>K</kbd></td></tr>
+              <tr><td>Send request</td><td><kbd>Ctrl/⌘</kbd> <kbd>Enter</kbd></td></tr>
+              <tr><td>Save a draft</td><td><kbd>Ctrl/⌘</kbd> <kbd>S</kbd></td></tr>
+              <tr><td>Import</td><td><kbd>Ctrl/⌘</kbd> <kbd>O</kbd></td></tr>
+              <tr><td>Export</td><td><kbd>Ctrl/⌘</kbd> <kbd>Shift</kbd> <kbd>E</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</Marketing>

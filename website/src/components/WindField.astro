@@ -1,0 +1,89 @@
+<canvas class="wind" aria-hidden="true"></canvas>
+
+<script>
+  // A field of little weathervanes: each stroke points at the cursor, or drifts when idle.
+  const canvas = document.querySelector<HTMLCanvasElement>('.wind')!
+  const context = canvas.getContext('2d')!
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const gap = 34
+  let width = 0
+  let height = 0
+  let pointer: { x: number; y: number } | undefined
+  let angles: number[] = []
+  let frame = 0
+  let visible = true
+
+  function resize() {
+    const ratio = Math.min(devicePixelRatio, 2)
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    canvas.width = width * ratio
+    canvas.height = height * ratio
+    context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    angles = []
+    draw(0)
+  }
+
+  function draw(time: number) {
+    context.clearRect(0, 0, width, height)
+    const dark = document.documentElement.dataset.theme === 'dark'
+    const columns = Math.ceil(width / gap) + 1
+    const rows = Math.ceil(height / gap) + 1
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const x = column * gap
+        const y = row * gap
+        const index = row * columns + column
+        const drift = Math.sin(x * 0.006 + time * 0.00035) + Math.cos(y * 0.008 - time * 0.00027)
+        const target = pointer ? Math.atan2(pointer.y - y, pointer.x - x) : drift * 0.7 - 0.35
+        const current = angles[index] ?? target
+        // Turn the short way round.
+        angles[index] =
+          current + Math.atan2(Math.sin(target - current), Math.cos(target - current)) * 0.08
+        const near = pointer ? Math.max(0, 1 - Math.hypot(pointer.x - x, pointer.y - y) / 260) : 0
+        const hue = 244 - (x / width) * 55
+        context.strokeStyle = `hsl(${hue} 80% ${dark ? 68 : 52}% / ${(dark ? 0.2 : 0.16) + near * 0.65})`
+        context.lineWidth = 1.4 + near
+        context.lineCap = 'round'
+        const length = 5 + near * 8
+        const dx = Math.cos(angles[index]) * length
+        const dy = Math.sin(angles[index]) * length
+        context.beginPath()
+        context.moveTo(x - dx, y - dy)
+        context.lineTo(x + dx, y + dy)
+        context.stroke()
+        if (near > 0.45) {
+          context.fillStyle = `hsl(142 69% 58% / ${near})`
+          context.beginPath()
+          context.arc(x + dx, y + dy, 1.8, 0, Math.PI * 2)
+          context.fill()
+        }
+      }
+    }
+  }
+
+  function loop(time: number) {
+    draw(time)
+    frame = visible && !still.matches ? requestAnimationFrame(loop) : 0
+  }
+
+  const start = () => {
+    if (!frame && visible && !still.matches) frame = requestAnimationFrame(loop)
+  }
+
+  const hero = canvas.parentElement!
+  hero.addEventListener('pointermove', (event) => {
+    const box = canvas.getBoundingClientRect()
+    pointer = { x: event.clientX - box.left, y: event.clientY - box.top }
+  })
+  hero.addEventListener('pointerleave', () => (pointer = undefined))
+  new ResizeObserver(resize).observe(canvas)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    start()
+  }).observe(canvas)
+  new MutationObserver(() => draw(performance.now())).observe(document.documentElement, {
+    attributeFilter: ['data-theme'],
+  })
+  start()
+</script>

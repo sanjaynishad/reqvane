@@ -1,0 +1,24 @@
+/* Docs pages: Reqvane's colours and type on top of Starlight. */
+:root {
+  --sl-font: 'Inter Variable', system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --sl-color-accent-low: #1e1b4b;
+  --sl-color-accent: #6366f1;
+  --sl-color-accent-high: #c7d2fe;
+  --sl-color-black: #0a0b10;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #312e81;
+  --sl-color-black: #ffffff;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Bricolage Grotesque Variable', var(--sl-font);
+  letter-spacing: -0.015em;
+}
+.site-title img {
+  height: 1.6rem;
+}

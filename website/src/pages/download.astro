@@ -1,0 +1,115 @@
+---
+import Icon from '../components/Icon.astro'
+import { link, platforms, repoUrl, version } from '../config'
+import Marketing from '../layouts/Marketing.astro'
+
+const release = repoUrl && `${repoUrl}/releases/latest`
+const build = [
+  repoUrl ? `git clone ${repoUrl}.git` : '# in a copy of the Reqvane source',
+  repoUrl ? 'cd ' + repoUrl.split('/').pop() : undefined,
+  'pnpm install --frozen-lockfile',
+  'pnpm dist   # installer lands in release/',
+]
+  .filter(Boolean)
+  .join('\n')
+---
+
+<Marketing
+  title="Download · Reqvane"
+  description="Download Reqvane for Windows, macOS or Linux, or build it from source."
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="kicker">Download · v{version}</p>
+      <h1>Get <span class="gradient">Reqvane</span>.</h1>
+      <p class="lead">Free and open source. No account needed to download or use it.</p>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="downloads">
+      {
+        platforms.map((platform) => (
+          <article class="os" data-os={platform.id}>
+            <span class="badge">For your computer</span>
+            <span class="os-icon">
+              <Icon name={platform.id === 'mac' ? 'apple' : (platform.id as 'windows' | 'linux')} size={40} />
+            </span>
+            <h2>{platform.name}</h2>
+            <p class="detail">{platform.detail}</p>
+            {release ? (
+              <a class="button primary" href={`${release}/download/${platform.file}`}>
+                <Icon name="download" /> Download for {platform.name}
+              </a>
+            ) : (
+              <button class="button" type="button" disabled>
+                Coming with the first release
+              </button>
+            )}
+            <ol>
+              {platform.steps.map((step) => <li>{step}</li>)}
+            </ol>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="notice">
+      <Icon name="warn" />
+      <p>
+        Builds are not code-signed yet, so your operating system may warn before opening them. Only
+        download Reqvane from its official releases, and <a href={link('/security/')}
+          >run only collections you trust</a
+        >.
+        {
+          release && (
+            <>
+              {' '}
+              Verify downloads against <a href={`${release}/download/SHA256SUMS`}>SHA256SUMS</a>.
+            </>
+          )
+        }
+      </p>
+    </div>
+
+    <section class="section">
+      <header class="section-head reveal">
+        <p class="kicker">Prefer to build it?</p>
+        <h2>Build from source.</h2>
+        <p class="lead">You need Node.js 22.12 or later and pnpm.</p>
+      </header>
+      <div class="terminal reveal">
+        <div class="terminal-bar">
+          <span>Terminal</span>
+          <button type="button" id="copy">
+            <Icon name="copy" size={14} /> <span aria-live="polite">Copy</span>
+          </button>
+        </div>
+        <pre><code id="commands">{build}</code></pre>
+      </div>
+    </section>
+  </div>
+</Marketing>
+
+<script>
+  const agent = navigator.userAgent
+  const os = /Windows/.test(agent)
+    ? 'windows'
+    : /Mac OS X/.test(agent) && !/iPhone|iPad/.test(agent)
+      ? 'mac'
+      : /Linux/.test(agent) && !/Android/.test(agent)
+        ? 'linux'
+        : ''
+  document.querySelector(`[data-os="${os}"]`)?.classList.add('recommended')
+
+  const label = document.querySelector('#copy span')!
+  document.getElementById('copy')!.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('commands')!.textContent!)
+      label.textContent = 'Copied'
+    } catch {
+      label.textContent = 'Select and copy'
+    }
+    setTimeout(() => (label.textContent = 'Copy'), 2000)
+  })
+</script>
